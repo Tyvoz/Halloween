@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<!--
+To change this license header, choose License Headers in Project Properties.
+To change this template file, choose Tools | Templates
+and open the template in the editor.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>🎃 Calabazas Interactivas con Fantasmas 👻</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+    background-color: #0f121c;
+  }
+
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background-color: #0f121c;
+    border: 2px solid #222;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="900" height="400"></canvas>
+
+<script>
+/* ===============================================================
+   🎃 Calabazas Interactivas con Fantasmas (Versión Fiel)
+   Replica exacta del diseño Swing original de Sebastián Solís.
+   =============================================================== */
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let pumpkins = [];
+let ghosts = [];
+
+/* ---------------------- 🎃 Calabaza ---------------------- */
+class Pumpkin {
+  constructor(x, y, w, h, color) {
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+    this.color = color;
+  }
+
+  draw(ctx) {
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+
+    // 🌑 Sombra ovalada bajo la calabaza
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + this.h * 0.55, this.w * 0.9, this.h * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 🎃 Cuerpo principal con gradiente
+    const gradient = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.h);
+    gradient.addColorStop(0, this.color);
+    gradient.addColorStop(1, "#00000030");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, this.w / 2, this.h / 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 🌗 Contorno más oscuro
+    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, this.w / 2, this.h / 2.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 🌾 Tallo
+    ctx.fillStyle = "#5e401c";
+    ctx.fillRect(cx - 6, this.y - 8, 12, 25);
+
+    // 🌱 Bolita verde en el tallo
+    ctx.fillStyle = "#3b7030";
+    ctx.beginPath();
+    ctx.arc(cx - 8, this.y + 5, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 🌀 Gajos curvos
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) {
+      const offset = i * this.w * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(cx + offset, cy - this.h * 0.4);
+      ctx.bezierCurveTo(
+        cx + offset * 1.4, cy - this.h * 0.2,
+        cx + offset * 0.8, cy + this.h * 0.3,
+        cx + offset, cy + this.h * 0.4
+      );
+      ctx.stroke();
+    }
+
+    // 😈 Cara
+    ctx.fillStyle = "#ffe878";
+    // ojos
+    ctx.beginPath();
+    ctx.moveTo(cx - this.w * 0.18, cy - this.h * 0.1);
+    ctx.lineTo(cx - this.w * 0.08, cy + this.h * 0.05);
+    ctx.lineTo(cx - this.w * 0.28, cy + this.h * 0.05);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx + this.w * 0.18, cy - this.h * 0.1);
+    ctx.lineTo(cx + this.w * 0.28, cy + this.h * 0.05);
+    ctx.lineTo(cx + this.w * 0.08, cy + this.h * 0.05);
+    ctx.fill();
+
+    // boca
+    ctx.fillRect(cx - this.w * 0.15, cy + this.h * 0.15, this.w * 0.3, this.h * 0.08);
+  }
+
+  contains(px, py) {
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+    const dx = (px - cx) / (this.w / 2);
+    const dy = (py - cy) / (this.h / 2.2);
+    return dx * dx + dy * dy <= 1;
+  }
+}
+
+/* ---------------------- 👻 Fantasma ---------------------- */
+class Ghost {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.alpha = 1.0;
+    this.speedY = 1 + Math.random() * 0.8;
+    this.speedX = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.3);
+  }
+
+  update() {
+    this.y -= this.speedY;
+    this.x += this.speedX;
+    this.alpha -= 0.008;
+  }
+
+  draw(ctx) {
+    ctx.globalAlpha = Math.max(0, this.alpha);
+    ctx.fillStyle = "white";
+
+    // cuerpo principal
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.y, 25, 35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ojos
+    ctx.fillStyle = "black";
+    ctx.fillRect(this.x - 8, this.y - 10, 5, 10);
+    ctx.fillRect(this.x + 3, this.y - 10, 5, 10);
+
+    // boca
+    ctx.fillRect(this.x - 3, this.y + 8, 6, 6);
+
+    ctx.globalAlpha = 1;
+  }
+
+  isVisible() {
+    return this.alpha > 0;
+  }
+}
+
+/* ---------------------- 🎨 Escena ---------------------- */
+function init() {
+  pumpkins = [
+    new Pumpkin(100, 200, 180, 130, "#2e8b57"), // Verde
+    new Pumpkin(360, 200, 180, 130, "#ff8c00"), // Naranja
+    new Pumpkin(620, 200, 180, 130, "#2e8b57")  // Verde
+  ];
+}
+init();
+
+function draw() {
+  // Fondo oscuro
+  ctx.fillStyle = "#0f121c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Césped púrpura intenso
+  ctx.fillStyle = "#5a0099";
+  ctx.fillRect(0, 330, canvas.width, 80);
+
+  // Calabazas
+  pumpkins.forEach(p => p.draw(ctx));
+
+  // Fantasmas
+  ghosts.forEach(g => g.update());
+  ghosts.forEach(g => g.draw(ctx));
+  ghosts = ghosts.filter(g => g.isVisible());
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ---------------------- 🖱️ Evento: clic ---------------------- */
+canvas.addEventListener("click", e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  pumpkins.forEach(p => {
+    if (p.contains(x, y)) {
+      ghosts.push(new Ghost(p.x + p.w / 2, p.y));
+    }
+  });
+});
+</script>
+</body>
+</html>
